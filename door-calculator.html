@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>門片材料計算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      padding: 28px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      color: #1a202c;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #718096;
+      font-size: 0.875rem;
+      margin-bottom: 28px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 24px 28px;
+    }
+
+    .card-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #4a5568;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      background: #ebf8ff;
+      color: #2b6cb0;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.68rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      flex: 1;
+      min-width: 100px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: #4a5568;
+      font-weight: 500;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 9px 42px 9px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #1a202c;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input:focus {
+      border-color: #4299e1;
+      box-shadow: 0 0 0 3px rgba(66,153,225,0.15);
+    }
+
+    .unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.75rem;
+      color: #a0aec0;
+      pointer-events: none;
+    }
+
+    /* Material source rows */
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .source-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: #f7fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .source-row .field { min-width: 80px; }
+
+    .source-name input {
+      padding-right: 12px;
+      font-size: 0.88rem;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #cbd5e0;
+      font-size: 1.2rem;
+      line-height: 1;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      margin-bottom: 1px;
+      flex-shrink: 0;
+    }
+
+    .remove-btn:hover { color: #e53e3e; background: #fff5f5; }
+
+    .add-btn {
+      background: none;
+      border: 1.5px dashed #bee3f8;
+      color: #3182ce;
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s;
+      margin-top: 4px;
+    }
+
+    .add-btn:hover { background: #ebf8ff; }
+
+    /* Kerf option */
+    .kerf-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .kerf-row label { font-size: 0.8rem; color: #718096; }
+
+    .kerf-row .input-wrap { width: 110px; }
+
+    /* Calc button */
+    .calc-btn {
+      width: 100%;
+      padding: 14px;
+      background: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .calc-btn:hover { background: #2b6cb0; }
+    .calc-btn:active { transform: scale(0.99); }
+
+    /* Error */
+    .error {
+      display: none;
+      background: #fff5f5;
+      border: 1.5px solid #fed7d7;
+      border-radius: 10px;
+      padding: 11px 16px;
+      color: #c53030;
+      font-size: 0.875rem;
+    }
+
+    .error.show { display: block; }
+
+    /* Results */
+    #results { display: none; }
+    #results.show { display: flex; flex-direction: column; gap: 14px; }
+
+    .result-card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 20px 24px;
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .result-card.best {
+      border-color: #38a169;
+      background: #f0fff4;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .result-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1a202c;
+    }
+
+    .best-tag {
+      background: #38a169;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.05em;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 400px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .metric {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .result-card.best .metric { background: white; }
+
+    .metric .m-label {
+      font-size: 0.7rem;
+      color: #718096;
+      margin-bottom: 4px;
+    }
+
+    .metric .m-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1a202c;
+    }
+
+    .metric .m-unit {
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: #a0aec0;
+      margin-left: 2px;
+    }
+
+    .util-bar-wrap {
+      margin-top: 12px;
+    }
+
+    .util-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #4a5568;
+      margin-bottom: 5px;
+    }
+
+    .util-bar-bg {
+      background: #e2e8f0;
+      border-radius: 99px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .util-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    .layout-hint {
+      font-size: 0.78rem;
+      color: #718096;
+      margin-top: 10px;
+    }
+
+    .layout-hint strong { color: #4a5568; }
+
+    .infeasible {
+      font-size: 0.875rem;
+      color: #c53030;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>門片材料計算器</h1>
+  <p class="subtitle">計算最有效率的材料採購方案</p>
+
+  <div class="container">
+
+    <!-- 門片尺寸 -->
+    <div class="card">
+      <div class="card-title">門片尺寸</div>
+      <div class="row">
+        <div class="field">
+          <label for="dw">門寬</label>
+          <div class="input-wrap">
+            <input type="number" id="dw" placeholder="800" min="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dh">門高</label>
+          <div class="input-wrap">
+            <input type="number" id="dh" placeholder="2100" min="1">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="qty">需要數量</label>
+          <div class="input-wrap">
+            <input type="number" id="qty" placeholder="10" min="1">
+            <span class="unit">個</span>
+          </div>
+        </div>
+      </div>
+      <div class="kerf-row">
+        <label for="kerf">鋸切損耗（縫隙）</label>
+        <div class="input-wrap">
+          <input type="number" id="kerf" placeholder="3" min="0" value="3">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 可買到的貨源 -->
+    <div class="card">
+      <div class="card-title">
+        可買到的貨源規格
+        <span class="badge" id="source-count">3 種</span>
+      </div>
+      <div class="source-list" id="source-list"></div>
+      <button class="add-btn" onclick="addSource()">＋ 新增貨源規格</button>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <button class="calc-btn" onclick="calculate()">計算最佳採購方案</button>
+
+    <!-- Results -->
+    <div id="results"></div>
+
+  </div>
+
+  <script>
+    const defaultSources = [
+      { name: '標準大板', w: 1220, h: 2440 },
+      { name: '寬版大板', w: 1830, h: 2440 },
+      { name: '超寬大板', w: 2440, h: 2440 },
+    ];
+
+    function addSource(name = '', w = '', h = '') {
+      const list = document.getElementById('source-list');
+      const idx = list.children.length;
+      const div = document.createElement('div');
+      div.className = 'source-row';
+      div.innerHTML = `
+        <div class="field source-name">
+          <label>名稱</label>
+          <div class="input-wrap">
+            <input type="text" placeholder="規格名稱" value="${name}" style="padding-right:12px">
+          </div>
+        </div>
+        <div class="field">
+          <label>寬度</label>
+          <div class="input-wrap">
+            <input type="number" placeholder="1220" min="1" value="${w}">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>高度</label>
+          <div class="input-wrap">
+            <input type="number" placeholder="2440" min="1" value="${h}">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <button class="remove-btn" onclick="removeSource(this)" title="刪除">✕</button>
+      `;
+      list.appendChild(div);
+      updateCount();
+    }
+
+    function removeSource(btn) {
+      const list = document.getElementById('source-list');
+      if (list.children.length <= 1) return;
+      btn.closest('.source-row').remove();
+      updateCount();
+    }
+
+    function updateCount() {
+      const n = document.getElementById('source-list').children.length;
+      document.getElementById('source-count').textContent = n + ' 種';
+    }
+
+    // Init default sources
+    defaultSources.forEach(s => addSource(s.name, s.w, s.h));
+
+    function getSources() {
+      const rows = document.getElementById('source-list').querySelectorAll('.source-row');
+      return Array.from(rows).map(row => {
+        const inputs = row.querySelectorAll('input');
+        return {
+          name: inputs[0].value.trim() || '未命名',
+          w: parseFloat(inputs[1].value),
+          h: parseFloat(inputs[2].value),
+        };
+      });
+    }
+
+    function calcLayout(doorW, doorH, matW, matH, kerf) {
+      // Try both orientations of the door on the material
+      const orientations = [
+        { dw: doorW, dh: doorH },
+        { dw: doorH, dh: doorW },
+      ];
+      let best = { cols: 0, rows: 0, perSheet: 0 };
+      for (const o of orientations) {
+        const cols = Math.floor((matW + kerf) / (o.dw + kerf));
+        const rows = Math.floor((matH + kerf) / (o.dh + kerf));
+        const per = cols * rows;
+        if (per > best.perSheet) {
+          best = { cols, rows, perSheet: per, dw: o.dw, dh: o.dh };
+        }
+      }
+      return best;
+    }
+
+    function utilColor(pct) {
+      if (pct >= 80) return '#38a169';
+      if (pct >= 60) return '#d69e2e';
+      return '#e53e3e';
+    }
+
+    function calculate() {
+      const dw   = parseFloat(document.getElementById('dw').value);
+      const dh   = parseFloat(document.getElementById('dh').value);
+      const qty  = parseInt(document.getElementById('qty').value);
+      const kerf = parseFloat(document.getElementById('kerf').value) || 0;
+      const sources = getSources();
+
+      const errEl = document.getElementById('error');
+      const resEl = document.getElementById('results');
+      errEl.classList.remove('show');
+      resEl.classList.remove('show');
+      resEl.innerHTML = '';
+
+      if (!dw || !dh || !qty) {
+        errEl.textContent = '請填寫門寬、門高與需要數量。';
+        errEl.classList.add('show');
+        return;
+      }
+
+      const results = sources.map(src => {
+        if (!src.w || !src.h) return { src, feasible: false };
+        const layout = calcLayout(dw, dh, src.w, src.h, kerf);
+        if (layout.perSheet === 0) return { src, feasible: false };
+        const sheets = Math.ceil(qty / layout.perSheet);
+        const totalCan = sheets * layout.perSheet;
+        const usedArea = qty * dw * dh;
+        const totalArea = sheets * src.w * src.h;
+        const util = (usedArea / totalArea) * 100;
+        const waste = totalCan - qty;
+        return { src, feasible: true, layout, sheets, totalCan, util, waste };
+      });
+
+      const feasible = results.filter(r => r.feasible);
+      if (feasible.length === 0) {
+        errEl.textContent = '所有貨源規格均無法裁切此門片尺寸，請確認數值。';
+        errEl.classList.add('show');
+        return;
+      }
+
+      // Best = highest util, tie-break: fewer sheets
+      const best = feasible.reduce((a, b) => {
+        if (b.util > a.util + 0.1) return b;
+        if (a.util > b.util + 0.1) return a;
+        return b.sheets < a.sheets ? b : a;
+      });
+
+      // Sort: best first, then by util desc
+      feasible.sort((a, b) => {
+        if (a === best) return -1;
+        if (b === best) return 1;
+        return b.util - a.util;
+      });
+
+      // Render
+      const frag = document.createDocumentFragment();
+
+      // Summary header
+      const summary = document.createElement('div');
+      summary.className = 'card';
+      summary.style.background = '#f0fff4';
+      summary.style.border = '2px solid #9ae6b4';
+      summary.innerHTML = `
+        <div class="card-title" style="color:#276749">最佳方案推薦</div>
+        <div style="font-size:1rem;color:#1a202c;font-weight:600;margin-bottom:4px">
+          ${best.src.name}（${best.src.w} × ${best.src.h} mm）
+        </div>
+        <div style="font-size:0.9rem;color:#2f855a">
+          購買 <strong>${best.sheets} 張</strong>，可裁 <strong>${best.totalCan} 個</strong>門片，
+          材料使用率 <strong>${best.util.toFixed(1)}%</strong>，多餘 ${best.waste} 個
+        </div>
+      `;
+      frag.appendChild(summary);
+
+      // Each result card
+      for (const r of feasible) {
+        const card = document.createElement('div');
+        card.className = 'result-card' + (r === best ? ' best' : '');
+
+        const isBest = r === best;
+        const utilPct = r.util.toFixed(1);
+        const barColor = utilColor(r.util);
+
+        card.innerHTML = `
+          <div class="result-header">
+            <div class="result-name">${r.src.name} &nbsp;<span style="font-weight:400;font-size:0.82rem;color:#718096">${r.src.w} × ${r.src.h} mm</span></div>
+            ${isBest ? '<span class="best-tag">最佳方案</span>' : ''}
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="m-label">需購買張數</div>
+              <div class="m-value">${r.sheets}<span class="m-unit">張</span></div>
+            </div>
+            <div class="metric">
+              <div class="m-label">每張可裁</div>
+              <div class="m-value">${r.layout.perSheet}<span class="m-unit">個</span></div>
+            </div>
+            <div class="metric">
+              <div class="m-label">可裁總數</div>
+              <div class="m-value">${r.totalCan}<span class="m-unit">個</span></div>
+            </div>
+          </div>
+          <div class="util-bar-wrap">
+            <div class="util-bar-label">
+              <span>材料使用率</span>
+              <span style="font-weight:700;color:${barColor}">${utilPct}%</span>
+            </div>
+            <div class="util-bar-bg">
+              <div class="util-bar-fill" style="width:${utilPct}%;background:${barColor}"></div>
+            </div>
+          </div>
+          <div class="layout-hint">
+            排列方式：每張 <strong>${r.layout.cols} 列 × ${r.layout.rows} 行</strong>
+            （門片朝向 ${r.layout.dw}×${r.layout.dh} mm）
+            ／多餘 <strong>${r.waste}</strong> 個門片空間
+          </div>
+        `;
+        frag.appendChild(card);
+      }
+
+      // Infeasible
+      const infeas = results.filter(r => !r.feasible);
+      if (infeas.length > 0) {
+        const note = document.createElement('div');
+        note.className = 'card';
+        note.innerHTML = `
+          <div class="card-title" style="color:#c53030">無法裁切的規格</div>
+          ${infeas.map(r => `<div class="infeasible">✕ ${r.src.name}（${r.src.w||'?'} × ${r.src.h||'?'} mm）— 材料尺寸不足</div>`).join('')}
+        `;
+        frag.appendChild(note);
+      }
+
+      resEl.appendChild(frag);
+      resEl.classList.add('show');
+      resEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') calculate();
+    });
+  </script>
+</body>
+</html>

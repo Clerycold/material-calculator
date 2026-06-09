@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>材料切割計算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 36px 40px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #1a202c;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #718096;
+      font-size: 0.875rem;
+      margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #4a5568;
+      margin-bottom: 10px;
+      margin-top: 20px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: #4a5568;
+      font-weight: 500;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 44px 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #1a202c;
+      outline: none;
+      transition: border-color 0.15s;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus {
+      border-color: #4299e1;
+      box-shadow: 0 0 0 3px rgba(66,153,225,0.15);
+    }
+
+    .unit {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.78rem;
+      color: #a0aec0;
+      pointer-events: none;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 24px 0;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      background: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 24px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:hover { background: #2b6cb0; }
+    button:active { transform: scale(0.98); }
+
+    .result {
+      display: none;
+      margin-top: 24px;
+      background: #ebf8ff;
+      border: 1.5px solid #bee3f8;
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    .result.show { display: block; }
+
+    .result-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #2b6cb0;
+      margin-bottom: 14px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .result-item {
+      background: white;
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid #bee3f8;
+    }
+
+    .result-item.full { grid-column: 1 / -1; }
+
+    .result-item .r-label {
+      font-size: 0.75rem;
+      color: #4a5568;
+      margin-bottom: 4px;
+    }
+
+    .result-item .r-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #1a202c;
+    }
+
+    .result-item .r-value span {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #718096;
+      margin-left: 2px;
+    }
+
+    .result-item.highlight .r-value { color: #2b6cb0; }
+
+    .error {
+      display: none;
+      margin-top: 16px;
+      background: #fff5f5;
+      border: 1.5px solid #fed7d7;
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: #c53030;
+      font-size: 0.875rem;
+    }
+
+    .error.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>材料切割計算器</h1>
+    <p class="subtitle">計算所需材料數量與裁切方式</p>
+
+    <div class="section-label">裁切件尺寸</div>
+    <div class="row">
+      <div class="field">
+        <label for="pieceLen">長度</label>
+        <div class="input-wrap">
+          <input type="number" id="pieceLen" placeholder="0" min="1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pieceWid">寬度</label>
+        <div class="input-wrap">
+          <input type="number" id="pieceWid" placeholder="0" min="1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">需要數量</div>
+    <div class="field">
+      <label for="qty">件數</label>
+      <div class="input-wrap">
+        <input type="number" id="qty" placeholder="0" min="1">
+        <span class="unit">件</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-label">原始材料尺寸</div>
+    <div class="row">
+      <div class="field">
+        <label for="matLen">長度</label>
+        <div class="input-wrap">
+          <input type="number" id="matLen" placeholder="0" min="1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="matWid">寬度</label>
+        <div class="input-wrap">
+          <input type="number" id="matWid" placeholder="0" min="1">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="calculate()">計算</button>
+
+    <div class="error" id="error"></div>
+
+    <div class="result" id="result">
+      <div class="result-title">計算結果</div>
+      <div class="result-grid">
+        <div class="result-item">
+          <div class="r-label">每方向排列（長）</div>
+          <div class="r-value" id="rColLen">—</div>
+        </div>
+        <div class="result-item">
+          <div class="r-label">每方向排列（寬）</div>
+          <div class="r-value" id="rColWid">—</div>
+        </div>
+        <div class="result-item">
+          <div class="r-label">每張可裁件數</div>
+          <div class="r-value" id="rPerSheet">—<span>件</span></div>
+        </div>
+        <div class="result-item highlight">
+          <div class="r-label">需要材料張數</div>
+          <div class="r-value" id="rSheets">—<span>張</span></div>
+        </div>
+        <div class="result-item full">
+          <div class="r-label">實際可裁總件數（最後一張含剩餘）</div>
+          <div class="r-value" id="rTotal">—<span>件</span></div>
+        </div>
+        <div class="result-item full">
+          <div class="r-label">材料使用率</div>
+          <div class="r-value" id="rUtil">—<span>%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function calculate() {
+      const pL = parseFloat(document.getElementById('pieceLen').value);
+      const pW = parseFloat(document.getElementById('pieceWid').value);
+      const qty = parseInt(document.getElementById('qty').value);
+      const mL = parseFloat(document.getElementById('matLen').value);
+      const mW = parseFloat(document.getElementById('matWid').value);
+
+      const errEl = document.getElementById('error');
+      const resEl = document.getElementById('result');
+
+      errEl.classList.remove('show');
+      resEl.classList.remove('show');
+
+      if (!pL || !pW || !qty || !mL || !mW) {
+        errEl.textContent = '請填寫所有欄位。';
+        errEl.classList.add('show');
+        return;
+      }
+      if (pL > mL || pW > mW) {
+        errEl.textContent = '裁切件尺寸不能大於材料尺寸，請確認輸入值。';
+        errEl.classList.add('show');
+        return;
+      }
+
+      const colLen = Math.floor(mL / pL);
+      const colWid = Math.floor(mW / pW);
+      const perSheet = colLen * colWid;
+      const sheets = Math.ceil(qty / perSheet);
+      const totalAvail = sheets * perSheet;
+      const usedArea = qty * pL * pW;
+      const totalArea = sheets * mL * mW;
+      const util = ((usedArea / totalArea) * 100).toFixed(1);
+
+      document.getElementById('rColLen').textContent = colLen + ' 個';
+      document.getElementById('rColWid').textContent = colWid + ' 個';
+      document.getElementById('rPerSheet').innerHTML = perSheet + '<span>件</span>';
+      document.getElementById('rSheets').innerHTML = sheets + '<span>張</span>';
+      document.getElementById('rTotal').innerHTML = totalAvail + '<span>件</span>';
+      document.getElementById('rUtil').innerHTML = util + '<span>%</span>';
+
+      resEl.classList.add('show');
+    }
+
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') calculate();
+      });
+    });
+  </script>
+</body>
+</html>
